@@ -114,8 +114,8 @@ function useStartChoices(past: boolean) {
       if (!past) {
         for (const f of foldsInto(s)) {
           for (const exId of f.exerciseIds) {
-            const ex = exercises?.find((e) => e.id === exId)
-            if (ex) await addExercise(id, ex)
+            const exercise = exercises?.find((e) => e.id === exId)
+            if (exercise) await addExercise(id, exercise)
           }
           await markApplied(f.change)
         }

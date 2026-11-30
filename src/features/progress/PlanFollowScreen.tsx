@@ -16,7 +16,7 @@ import {
 import { addDays, rangeStart, weekOf, type RangeId } from '../../lib/analysis/training'
 import { useTrainingData, type TrainingData } from './data'
 
-const pct = (v: number) => `${Math.round(v * 100)}%`
+const percent = (v: number) => `${Math.round(v * 100)}%`
 
 /** "Following your plan": score, streaks, trend, and each week's workouts with their swaps. */
 export function PlanFollowScreen() {
@@ -56,7 +56,7 @@ function Detail({ data, since }: { data: TrainingData; since: string }) {
   return (
     <>
       <section className="grid grid-cols-3 gap-2 text-center">
-        <Stat value={s.score === null ? '—' : pct(s.score)} label={basisLabel(s.basis)} />
+        <Stat value={s.score === null ? '—' : percent(s.score)} label={basisLabel(s.basis)} />
         <Stat value={`${s.currentStreak}`} label={`week streak${s.currentStreak ? ' 🔥' : ''}`} />
         <Stat value={`${s.longestStreak}`} label="longest streak" />
       </section>
@@ -74,7 +74,11 @@ function Detail({ data, since }: { data: TrainingData; since: string }) {
           columns: ['Week of', 'That week', '4-week avg'],
           rows: trend
             .toReversed()
-            .map((t) => [t.week, pct(all.find((w) => w.week === t.week)!.score), pct(t.value)]),
+            .map((t) => [
+              t.week,
+              percent(all.find((w) => w.week === t.week)!.score),
+              percent(t.value),
+            ]),
         }}
       >
         <LineChart
@@ -90,7 +94,7 @@ function Detail({ data, since }: { data: TrainingData; since: string }) {
         subtitle="Planned workouts done vs the plan"
         raw={{
           columns: ['Week of', 'Done', 'Planned', 'Score'],
-          rows: weeks.toReversed().map((w) => [w.week, w.done, w.planned, pct(w.score)]),
+          rows: weeks.toReversed().map((w) => [w.week, w.done, w.planned, percent(w.score)]),
         }}
         legend={
           <Legend
@@ -159,7 +163,7 @@ function WeekCard({
             {week.done} of {week.planned} workouts{current ? ' so far' : ''}
           </span>
         </span>
-        <span className="text-lg font-bold tabular-nums">{pct(week.score)}</span>
+        <span className="text-lg font-bold tabular-nums">{percent(week.score)}</span>
         <span className="text-muted">{open ? '▾' : '▸'}</span>
       </button>
       {open && (
@@ -176,7 +180,7 @@ function WeekCard({
                   ] ?? shortDate(s.date)}{' '}
                   · {s.workoutName ?? 'Extra workout'}
                 </span>
-                {s.match && <span className="tabular-nums">{pct(s.match.score)}</span>}
+                {s.match && <span className="tabular-nums">{percent(s.match.score)}</span>}
               </p>
               {s.match ? (
                 <ul className="mt-1.5 flex flex-col gap-0.5">

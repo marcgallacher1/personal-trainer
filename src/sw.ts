@@ -20,7 +20,7 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
 void self.skipWaiting()
 clientsClaim()
 
-// --- Push (server-sent via Web Push; wired up server-side in Phase 4).
+// --- Push notifications, sent by the server.
 interface PushPayload {
   title: string
   body?: string

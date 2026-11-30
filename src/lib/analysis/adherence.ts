@@ -76,12 +76,12 @@ export function matchWorkout(
   info: ReadonlyMap<string, ExerciseInfo>,
 ): WorkoutMatch {
   const pairs: { p: number; d: number; credit: number; kind: SwapKind }[] = []
-  planned.exercises.forEach((pe, p) => {
-    const pi = info.get(pe.exerciseId)
+  planned.exercises.forEach((planExercise, p) => {
+    const pi = info.get(planExercise.exerciseId)
     done.forEach((de, d) => {
       const di = info.get(de.exerciseId)
       const c =
-        pe.exerciseId === de.exerciseId
+        planExercise.exerciseId === de.exerciseId
           ? { credit: 1, kind: 'same' as const }
           : pi && di
             ? swapCredit(pi, di)
@@ -98,18 +98,18 @@ export function matchWorkout(
     byPlanned.set(pair.p, pair)
     usedDone.add(pair.d)
   }
-  const exercises = planned.exercises.map((pe, p): ExerciseMatch => {
+  const exercises = planned.exercises.map((planExercise, p): ExerciseMatch => {
     const pair = byPlanned.get(p)
     const setsDone = pair ? (done[pair.d]?.sets ?? 0) : 0
     const credit = pair?.credit ?? 0
     return {
-      plannedId: pe.exerciseId,
+      plannedId: planExercise.exerciseId,
       doneId: pair ? (done[pair.d]?.exerciseId ?? null) : null,
       kind: pair?.kind ?? 'none',
       credit,
-      setsPlanned: pe.sets,
+      setsPlanned: planExercise.sets,
       setsDone,
-      score: credit * (pe.sets ? Math.min(1, setsDone / pe.sets) : 1),
+      score: credit * (planExercise.sets ? Math.min(1, setsDone / planExercise.sets) : 1),
     }
   })
   const score = exercises.length ? exercises.reduce((a, e) => a + e.score, 0) / exercises.length : 1

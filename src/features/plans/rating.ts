@@ -141,8 +141,9 @@ export async function applyFix(
     if (!exercise) throw new Error('Exercise not found')
     const logType = asLogType(exercise.log_type)
     const peId = await addPlanExercise(fix.workoutId, exercise, logType)
-    const pe = await db.plan_exercises.get(peId)
-    if (pe) await setTargets(pe, withWorkingSets(defaultTargets(exercise, logType), fix.sets))
+    const planExercise = await db.plan_exercises.get(peId)
+    if (planExercise)
+      await setTargets(planExercise, withWorkingSets(defaultTargets(exercise, logType), fix.sets))
   } else if (fix.kind === 'move') {
     const day = (
       await db.plan_schedule.where('plan_session_id').equals(fix.workoutId).toArray()
@@ -154,8 +155,8 @@ export async function applyFix(
     const next = new Map<string, number>()
     const changes: Change[] = []
     for (const m of fix.moves) {
-      const pe = await db.plan_exercises.get(m.planExerciseId)
-      if (!pe || pe.deleted_at) continue
+      const planExercise = await db.plan_exercises.get(m.planExerciseId)
+      if (!planExercise || planExercise.deleted_at) continue
       if (!next.has(m.toWorkoutId)) {
         const current = (
           await db.plan_exercises.where('plan_session_id').equals(m.toWorkoutId).toArray()
@@ -166,17 +167,19 @@ export async function applyFix(
       next.set(m.toWorkoutId, order + 1)
       changes.push({
         table: 'plan_exercises',
-        row: { ...pe, plan_session_id: m.toWorkoutId, order },
+        row: { ...planExercise, plan_session_id: m.toWorkoutId, order },
       })
     }
     await save(changes)
   } else {
-    const pe = await db.plan_exercises.get(fix.planExerciseId)
-    if (!pe) throw new Error('Exercise not found')
-    const targets = (await db.plan_set_targets.where('plan_exercise_id').equals(pe.id).toArray())
+    const planExercise = await db.plan_exercises.get(fix.planExerciseId)
+    if (!planExercise) throw new Error('Exercise not found')
+    const targets = (
+      await db.plan_set_targets.where('plan_exercise_id').equals(planExercise.id).toArray()
+    )
       .filter(live)
       .toSorted((a, b) => a.order - b.order)
-    await setTargets(pe, withWorkingSets(targets, fix.sets))
+    await setTargets(planExercise, withWorkingSets(targets, fix.sets))
   }
   await snapshotIfChanged(planId, note)
 }

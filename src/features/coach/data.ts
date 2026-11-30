@@ -102,12 +102,13 @@ export async function acceptProposal(
   if (a.kind === 'fix') {
     await applyFix(planId, a.fix, note)
   } else if (a.kind === 'swap') {
-    const pe = await db.plan_exercises.get(a.planExerciseId)
-    if (!pe || pe.deleted_at) throw new Error('That exercise is no longer in the plan')
-    const alternatives = [...new Set([pe.exercise_id, ...pe.alternatives])].filter(
-      (id) => id !== a.exerciseId,
-    )
-    await saveOne('plan_exercises', { ...pe, exercise_id: a.exerciseId, alternatives })
+    const planExercise = await db.plan_exercises.get(a.planExerciseId)
+    if (!planExercise || planExercise.deleted_at)
+      throw new Error('That exercise is no longer in the plan')
+    const alternatives = [
+      ...new Set([planExercise.exercise_id, ...planExercise.alternatives]),
+    ].filter((id) => id !== a.exerciseId)
+    await saveOne('plan_exercises', { ...planExercise, exercise_id: a.exerciseId, alternatives })
     await snapshotIfChanged(planId, note)
   } else if (a.kind === 'reps') {
     const targets = (

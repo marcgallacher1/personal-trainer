@@ -299,7 +299,9 @@ function applyRegroup(ws: RatingWorkout[], fix: Fix): RatingWorkout[] {
   return ws.map((w) => ({
     ...w,
     exercises: all.filter(
-      (pe) => (dest.get(pe.id) ?? ws.find((x) => x.exercises.includes(pe))!.id) === w.id,
+      (planExercise) =>
+        (dest.get(planExercise.id) ?? ws.find((x) => x.exercises.includes(planExercise))!.id) ===
+        w.id,
     ),
   }))
 }

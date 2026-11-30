@@ -160,53 +160,56 @@ function stalls({ today, sessions, ctx, plan }: ProposalInput): Proposal[] {
   const seen = new Set<string>()
   const out: Proposal[] = []
   for (const w of plan.workouts) {
-    for (const pe of w.exercises) {
-      if (seen.has(pe.exerciseId)) continue
-      seen.add(pe.exerciseId)
-      const ex = ctx.exercises.get(pe.exerciseId)
-      if (!ex) continue
-      const series = strengthSeries(sessions, pe.exerciseId)
-      const trend = exerciseTrend(pe.exerciseId, series)
+    for (const planExercise of w.exercises) {
+      if (seen.has(planExercise.exerciseId)) continue
+      seen.add(planExercise.exerciseId)
+      const exercise = ctx.exercises.get(planExercise.exerciseId)
+      if (!exercise) continue
+      const series = strengthSeries(sessions, planExercise.exerciseId)
+      const trend = exerciseTrend(planExercise.exerciseId, series)
       const lastDate = series.at(-1)?.date ?? ''
       if (!trend?.stalled || lastDate < addDays(today, -STALL_FRESH_DAYS)) continue
 
       const best = series.reduce((a, p) => (p.e1rm > a.e1rm ? p : a))
-      const step = ex.isCompound ? INCREMENT.compound : INCREMENT.isolation
+      const step = exercise.isCompound ? INCREMENT.compound : INCREMENT.isolation
       const reset = roundTo(best.weightKg * 0.9, step)
       const options: ProposalOption[] = []
       if (reset > 0) {
         options.push({
           id: 'reset',
           label: `Drop to ${reset} kg and build back up`,
-          action: { kind: 'reset', exerciseId: ex.id, weightKg: reset },
+          action: { kind: 'reset', exerciseId: exercise.id, weightKg: reset },
         })
       }
-      const first = working(pe)[0]
+      const first = working(planExercise)[0]
       const top = first?.reps_max ?? 0
       if (top > 0) {
         const [lo, hi] = top >= 10 ? [6, 8] : [10, 12]
         options.push({
           id: 'reps',
           label: `Switch to ${lo}–${hi} reps`,
-          action: { kind: 'reps', planExerciseId: pe.id, repsMin: lo, repsMax: hi },
+          action: { kind: 'reps', planExerciseId: planExercise.id, repsMin: lo, repsMax: hi },
         })
       }
       const swap = [...ctx.exercises.values()]
         .filter(
-          (c) => !inPlan.has(c.id) && c.logType === ex.logType && swapCredit(ex, c).kind === 'fair',
+          (c) =>
+            !inPlan.has(c.id) &&
+            c.logType === exercise.logType &&
+            swapCredit(exercise, c).kind === 'fair',
         )
         .toSorted((a, b) => a.name.localeCompare(b.name))[0]
       if (swap) {
         options.push({
           id: 'swap',
           label: `Swap to ${swap.name}`,
-          action: { kind: 'swap', planExerciseId: pe.id, exerciseId: swap.id },
+          action: { kind: 'swap', planExerciseId: planExercise.id, exerciseId: swap.id },
         })
       }
       out.push({
-        key: `stall:${ex.id}:${best.date}:${Math.floor(trend.sinceBest / 3)}`,
+        key: `stall:${exercise.id}:${best.date}:${Math.floor(trend.sinceBest / 3)}`,
         kind: 'stall',
-        title: `${ex.name} has stalled`,
+        title: `${exercise.name} has stalled`,
         detail: `No new best in ${trend.sinceBest} workouts. A change usually gets it moving again.`,
         options,
       })
@@ -257,8 +260,8 @@ function rebalance({ today, sessions, ctx, plan }: ProposalInput): Proposal[] {
     if (x?.status !== 'high' || y?.status !== 'high') continue
     const stuck = plan.workouts.some((w) =>
       w.exercises.some((e) => {
-        const ex = ctx.exercises.get(e.exerciseId)
-        if (!ex?.muscles.some((mm) => mm.muscleId === m && mm.weight >= 1)) return false
+        const exercise = ctx.exercises.get(e.exerciseId)
+        if (!exercise?.muscles.some((mm) => mm.muscleId === m && mm.weight >= 1)) return false
         return exerciseTrend(e.exerciseId, strengthSeries(sessions, e.exerciseId))?.stalled
       }),
     )

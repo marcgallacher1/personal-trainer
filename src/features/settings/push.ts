@@ -23,8 +23,8 @@ export async function pushStatus(): Promise<PushStatus> {
     return 'unsupported'
   if (!VAPID) return 'not-configured'
   if (Notification.permission === 'denied') return 'denied'
-  const reg = await navigator.serviceWorker.ready
-  return (await reg.pushManager.getSubscription()) ? 'on' : 'off'
+  const registration = await navigator.serviceWorker.ready
+  return (await registration.pushManager.getSubscription()) ? 'on' : 'off'
 }
 
 function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
@@ -53,10 +53,10 @@ export async function enablePush(): Promise<void> {
   if (!VAPID) throw new Error('Push isn’t configured (VITE_VAPID_PUBLIC_KEY is missing).')
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') throw new Error('Notifications weren’t allowed.')
-  const reg = await navigator.serviceWorker.ready
+  const registration = await navigator.serviceWorker.ready
   const sub =
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({
+    (await registration.pushManager.getSubscription()) ??
+    (await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: keyBytes(VAPID),
     }))
@@ -65,8 +65,8 @@ export async function enablePush(): Promise<void> {
 
 /** Turns push off on this device. */
 export async function disablePush(): Promise<void> {
-  const reg = await navigator.serviceWorker.ready
-  const sub = await reg.pushManager.getSubscription()
+  const registration = await navigator.serviceWorker.ready
+  const sub = await registration.pushManager.getSubscription()
   if (!sub) return
   await supabase
     .from('push_subscriptions')
@@ -80,14 +80,14 @@ export async function refreshPush(): Promise<void> {
   try {
     if ((await pushStatus()) === 'needs-install' || Notification.permission !== 'granted' || !VAPID)
       return
-    const reg = await navigator.serviceWorker.ready
+    const registration = await navigator.serviceWorker.ready
     const sub =
-      (await reg.pushManager.getSubscription()) ??
-      (await reg.pushManager.subscribe({
+      (await registration.pushManager.getSubscription()) ??
+      (await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: keyBytes(VAPID),
       }))
-    // Cheap upsert; also restores it if the server dropped it
+    // Save or update it; this also puts it back if the server removed it
     if (navigator.onLine) await save(sub)
   } catch (e) {
     console.warn('Push refresh failed', e)

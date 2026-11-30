@@ -25,13 +25,13 @@ async function devicePublicKey(): Promise<string> {
 }
 
 const runNotify = async (now: string) => {
-  const res = await fetch(`${URL}/functions/v1/notify`, {
+  const response = await fetch(`${URL}/functions/v1/notify`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ now }),
   })
-  expect(res.status).toBe(200)
-  return (await res.json()) as { results: Record<string, { sent?: string[]; error?: string }> }
+  expect(response.status).toBe(200)
+  return (await response.json()) as { results: Record<string, { sent?: string[]; error?: string }> }
 }
 
 const myLog = async () => {
@@ -62,8 +62,8 @@ describe('notify function', () => {
   })
 
   it('rejects calls without the cron secret', async () => {
-    const res = await fetch(`${URL}/functions/v1/notify`, { method: 'POST', body: '{}' })
-    expect(res.status).toBe(401)
+    const response = await fetch(`${URL}/functions/v1/notify`, { method: 'POST', body: '{}' })
+    expect(response.status).toBe(401)
   })
 
   it('sends the 15:00 gym reminder once, with no plan (every day counts)', async () => {

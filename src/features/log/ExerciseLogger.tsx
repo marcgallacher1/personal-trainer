@@ -43,7 +43,7 @@ const shortDate = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso))
 
 interface Props {
-  se: SessionExercise
+  sessionExercise: SessionExercise
   exercise: Exercise | undefined
   sets: SetRow[]
   /** Last set logged in this workout, for the rest timer (null when not training live) */
@@ -52,15 +52,23 @@ interface Props {
 }
 
 /** Full-screen modal for logging one exercise. */
-export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }: Props) {
-  const history = useExerciseHistory(se.exercise_id)
+export function ExerciseLogger({
+  sessionExercise,
+  exercise,
+  sets,
+  lastSetAt = null,
+  onClose,
+}: Props) {
+  const history = useExerciseHistory(sessionExercise.exercise_id)
   const [editingSetId, setEditingSetId] = useState<string | null>(null)
   /** The set just logged, so we can highlight it and confirm what happened. */
   const [justLogged, setJustLogged] = useState<{ id: string; text: string } | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const logged = sets.map(asLogged)
-  const previous = history ? previousPerformance(history.map(asLogged), se.session_id) : null
+  const previous = history
+    ? previousPerformance(history.map(asLogged), sessionExercise.session_id)
+    : null
   // Starts blank; later sets copy the last one. Last time's numbers are only shown.
   const draft = nextDraft(null, logged)
   const numbers = setNumbers(logged.map((s) => s.set_type))
@@ -74,8 +82,8 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
   const cols = timed ? 'grid-cols-[4.5rem_1fr_1fr]' : 'grid-cols-[4.5rem_1fr_1fr_3.5rem]'
 
   // Plan targets (hint only — values still start blank / copy the last set)
-  const targets = usePlanTargets(se.plan_exercise_id) ?? []
-  const planExercise = usePlanExercise(se.plan_exercise_id)
+  const targets = usePlanTargets(sessionExercise.plan_exercise_id) ?? []
+  const planExercise = usePlanExercise(sessionExercise.plan_exercise_id)
   const nextTarget = targets[sets.length]
   // Past the planned sets, keep showing the plan's working target
   const shownTarget = nextTarget ?? targets.filter((t) => t.set_type !== 'warmup').at(-1)
@@ -103,10 +111,10 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
     targetRir: plannedWorking[0]?.target_rir ?? null,
     isCompound: exercise?.is_compound ?? false,
     logType,
-    resetKg: resetFor(planChanges, se.exercise_id, previous?.date ?? null),
+    resetKg: resetFor(planChanges, sessionExercise.exercise_id, previous?.date ?? null),
     workouts: new Set(
       (history ?? [])
-        .filter((h) => !h.deleted_at && h.session_id !== se.session_id)
+        .filter((h) => !h.deleted_at && h.session_id !== sessionExercise.session_id)
         .map((h) => h.session_id),
     ).size,
   })
@@ -120,7 +128,7 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
   }
 
   async function submitNew(v: EditorValue, close: boolean) {
-    const { id, prs } = await logSet(se, v, v.rir, logType, nextTarget?.id ?? null)
+    const { id, prs } = await logSet(sessionExercise, v, v.rir, logType, nextTarget?.id ?? null)
     const label = v.set_type === 'warmup' ? 'Warm-up' : `Set ${nextNumber}`
     // Rough rest since the last set of the workout (live workouts only)
     const rest = lastSetAt ? restBefore(lastSetAt, nowIso()) : null
@@ -140,9 +148,9 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
 
   async function remove(alsoFromPlan: boolean) {
     setConfirmRemove(false)
-    const changes = await removeSessionExercise(se)
-    if (alsoFromPlan && se.plan_exercise_id) {
-      await removeFromPlan(se.plan_exercise_id, exercise?.name ?? 'exercise')
+    const changes = await removeSessionExercise(sessionExercise)
+    if (alsoFromPlan && sessionExercise.plan_exercise_id) {
+      await removeFromPlan(sessionExercise.plan_exercise_id, exercise?.name ?? 'exercise')
     }
     onClose()
     showToast({
@@ -158,14 +166,14 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
   async function swap(to: Exercise, alsoInPlan: boolean) {
     setSwapTo(null)
     setSwapping(false)
-    await swapExercise(se, to, alsoInPlan)
+    await swapExercise(sessionExercise, to, alsoInPlan)
     showToast({
       message: alsoInPlan ? `Swapped to ${to.name} in the plan too` : `Swapped to ${to.name}`,
     })
   }
 
   function pickSwap(to: Exercise) {
-    if (se.plan_exercise_id) setSwapTo(to)
+    if (sessionExercise.plan_exercise_id) setSwapTo(to)
     else void swap(to, false)
   }
 
@@ -359,13 +367,14 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
             Exercise notes
           </h3>
           <textarea
-            defaultValue={se.notes ?? ''}
+            defaultValue={sessionExercise.notes ?? ''}
             placeholder="Seat height, grip, cues…"
             rows={2}
             className="w-full resize-none rounded-2xl bg-surface p-4 outline-none"
             onBlur={(e) => {
               const notes = e.target.value.trim() || null
-              if (notes !== se.notes) void updateSessionExercise(se, { notes })
+              if (notes !== sessionExercise.notes)
+                void updateSessionExercise(sessionExercise, { notes })
             }}
           />
         </section>
@@ -382,7 +391,9 @@ export function ExerciseLogger({ se, exercise, sets, lastSetAt = null, onClose }
           )}
           <button
             type="button"
-            onClick={() => (se.plan_exercise_id ? setConfirmRemove(true) : void remove(false))}
+            onClick={() =>
+              sessionExercise.plan_exercise_id ? setConfirmRemove(true) : void remove(false)
+            }
             className="h-12 rounded-xl bg-surface font-semibold text-danger"
           >
             Remove

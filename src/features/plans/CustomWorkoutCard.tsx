@@ -114,13 +114,16 @@ export function CustomWorkoutCard({
           </button>
           {card.exercises.length > 0 && (
             <ul className="mt-3 flex flex-col gap-0.5 text-sm">
-              {card.exercises.map((ce) => {
-                const ex = byId.get(ce.exerciseId)
+              {card.exercises.map((customExercise) => {
+                const ex = byId.get(customExercise.exerciseId)
                 return (
-                  <li key={ce.exerciseId} className="flex items-center justify-between gap-3">
+                  <li
+                    key={customExercise.exerciseId}
+                    className="flex items-center justify-between gap-3"
+                  >
                     <span className="min-w-0 flex-1 truncate">{ex?.name ?? 'Exercise'}</span>
                     <span className="shrink-0 text-muted">
-                      {describeTargets(ce.targets, asLogType(ex?.log_type))}
+                      {describeTargets(customExercise.targets, asLogType(ex?.log_type))}
                     </span>
                     {ex && (
                       <button
@@ -150,13 +153,16 @@ export function CustomWorkoutCard({
         <>
           {card.exercises.length > 0 && (
             <ul className="mt-3 flex flex-col gap-0.5 text-sm">
-              {card.exercises.map((ce) => {
-                const ex = byId.get(ce.exerciseId)
+              {card.exercises.map((customExercise) => {
+                const ex = byId.get(customExercise.exerciseId)
                 return (
-                  <li key={ce.exerciseId} className="flex items-center justify-between gap-3">
+                  <li
+                    key={customExercise.exerciseId}
+                    className="flex items-center justify-between gap-3"
+                  >
                     <span className="min-w-0 flex-1 truncate">{ex?.name ?? 'Exercise'}</span>
                     <span className="shrink-0 text-muted">
-                      {describeTargets(ce.targets, asLogType(ex?.log_type))}
+                      {describeTargets(customExercise.targets, asLogType(ex?.log_type))}
                     </span>
                     {ex && (
                       <button

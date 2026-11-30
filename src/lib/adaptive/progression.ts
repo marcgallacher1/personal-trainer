@@ -43,12 +43,12 @@ export interface TodaysTarget {
   text?: string
 }
 
-const fmt = (n: number) => `${Math.round(n * 100) / 100}`
+const formatNumber = (n: number) => `${Math.round(n * 100) / 100}`
 
 /** Readable target, e.g. "62.5 kg × 8" or "10 reps". */
 export function describeTarget(t: TodaysTarget): string {
   if (t.text) return t.text
-  return t.weightKg === null ? `${t.reps} reps` : `${fmt(t.weightKg)} kg × ${t.reps}`
+  return t.weightKg === null ? `${t.reps} reps` : `${formatNumber(t.weightKg)} kg × ${t.reps}`
 }
 
 export function todaysTarget(input: TargetInput): TodaysTarget | null {
@@ -125,7 +125,7 @@ export function todaysTarget(input: TargetInput): TodaysTarget | null {
       weightKg: next,
       reps: bottom,
       why: assisted
-        ? `You hit ${top} on every set. Take ${fmt(step)} kg less help.`
+        ? `You hit ${top} on every set. Take ${formatNumber(step)} kg less help.`
         : `You hit ${top} on every set last time. Time to go up.`,
       heavier: true,
     }

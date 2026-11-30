@@ -26,7 +26,7 @@ const GROUP_COLOURS: Record<string, string> = {
   core: 'var(--color-series-5)',
   legs: 'var(--color-series-6)',
 }
-const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
+const formatNumber = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
 
 /** Weekly sets summed per muscle group */
 const byGroup = (ms: MuscleVolume[]) =>
@@ -142,7 +142,7 @@ function WeeklyGroups({ data }: { data: TrainingData }) {
           label="Weekly sets by muscle group"
           bars={weeks.map((w) => ({ key: w.week, label: shortDate(w.week), values: w.groups }))}
           series={series}
-          format={(v) => fmt(Math.round(v * 2) / 2)}
+          format={(v) => formatNumber(Math.round(v * 2) / 2)}
         />
       </ChartCard>
       <ChartCard

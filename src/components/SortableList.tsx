@@ -47,8 +47,8 @@ export function SortableList<T>({ items, keyOf, enabled, render, onReorder }: Pr
         return (
           <li
             key={keyOf(item)}
-            ref={(el) => {
-              rows.current[i] = el
+            ref={(element) => {
+              rows.current[i] = element
             }}
             className={`flex items-center gap-2 ${dragging ? 'relative z-10' : ''}`}
             style={{
@@ -73,7 +73,7 @@ export function SortableList<T>({ items, keyOf, enabled, render, onReorder }: Pr
                     from: i,
                     startY: e.clientY,
                     dy: 0,
-                    heights: rows.current.map((el) => (el?.offsetHeight ?? 0) + GAP),
+                    heights: rows.current.map((element) => (element?.offsetHeight ?? 0) + GAP),
                   })
                 }}
                 onPointerMove={(e) => setDrag((d) => (d ? { ...d, dy: e.clientY - d.startY } : d))}

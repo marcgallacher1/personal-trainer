@@ -298,9 +298,9 @@ function headline(r: WeeklyReport): string {
         ? `${done} of ${planned} workouts${pbs}.`
         : `${plural(done, 'workout')}${pbs}.`
   if (r.last.sets && r.final) {
-    const pct = Math.round(((r.sets - r.last.sets) / r.last.sets) * 100)
-    if (Math.abs(pct) >= 5)
-      text += ` ${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct)}% on last week’s sets.`
+    const percent = Math.round(((r.sets - r.last.sets) / r.last.sets) * 100)
+    if (Math.abs(percent) >= 5)
+      text += ` ${percent > 0 ? 'Up' : 'Down'} ${Math.abs(percent)}% on last week’s sets.`
   }
   return r.final ? text : `So far: ${text}`
 }

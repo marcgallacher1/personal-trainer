@@ -29,7 +29,7 @@ export async function push(): Promise<number> {
     const entry = await db.outbox.orderBy('seq').first()
     if (!entry) return pushed
     const onConflict = CONFLICT_KEYS[entry.table] ?? 'id'
-    // Server owns updated_at (pull cursor); `key` is local-only.
+    // The server sets updated_at (it marks how far we have downloaded); `key` only exists on the phone.
     const { updated_at: _u, key: _k, ...row } = entry.row
     const { error } = await supabase.from(entry.table).upsert(row as never, { onConflict })
     if (error) {

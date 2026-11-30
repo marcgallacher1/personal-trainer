@@ -8,7 +8,7 @@ import { usePlanRows } from './data'
 import { applyFix, rateSavedPlan, useActualRating, useRatingContext } from './rating'
 import { ScoreRing } from './ScoreBadge'
 
-const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
+const formatNumber = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
 
 /** "Rate my plan": score, what's working, what could be better (with one-tap fixes), heatmap. */
 export function RatingScreen() {
@@ -67,7 +67,7 @@ export function RatingScreen() {
         ) : (
           <RatingView
             rating={rating}
-            basis={`Based on ${fmt(rating.workoutsPerWeek)} workout${rating.workoutsPerWeek === 1 ? '' : 's'} a week.`}
+            basis={`Based on ${formatNumber(rating.workoutsPerWeek)} workout${rating.workoutsPerWeek === 1 ? '' : 's'} a week.`}
             onFix={async (fix) => {
               await applyFix(rows.plan.id, fix)
               showToast({ message: 'Plan updated' })
@@ -83,8 +83,10 @@ export function RatingScreen() {
         <RatingView
           rating={actual.rating}
           basis={`Based on ${actual.sessions} workout${actual.sessions === 1 ? '' : 's'} over the last ${
-            actual.weeks >= 3.5 ? '4 weeks' : `${fmt(Math.round(actual.weeks * 2) / 2)} weeks`
-          } (about ${fmt(actual.rating.workoutsPerWeek)} a week).`}
+            actual.weeks >= 3.5
+              ? '4 weeks'
+              : `${formatNumber(Math.round(actual.weeks * 2) / 2)} weeks`
+          } (about ${formatNumber(actual.rating.workoutsPerWeek)} a week).`}
           gaps={rating.score ? planVsActual(rating, actual.rating) : []}
         />
       )}
@@ -137,7 +139,7 @@ function RatingView({
               <li key={g.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="font-semibold">{g.name}</span>
                 <span className="text-sm text-muted">
-                  planned {fmt(g.planned)} · did {fmt(g.actual)}{' '}
+                  planned {formatNumber(g.planned)} · did {formatNumber(g.actual)}{' '}
                   <span className={g.actual < g.planned ? 'text-warn' : 'text-accent'}>
                     {g.actual < g.planned ? '▼' : '▲'}
                   </span>

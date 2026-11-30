@@ -113,7 +113,7 @@ export async function loadSampleWorkouts(): Promise<number> {
     changes.push({ table: 'sessions', row: session })
     let minute = 0
     h.exercises.forEach((e, order) => {
-      const se: SessionExercise = {
+      const sessionExercise: SessionExercise = {
         ...meta,
         id: newId(),
         session_id: session.id,
@@ -125,14 +125,14 @@ export async function loadSampleWorkouts(): Promise<number> {
         rest_seconds: null,
         notes: null,
       }
-      changes.push({ table: 'session_exercises', row: se })
+      changes.push({ table: 'session_exercises', row: sessionExercise })
       e.sets.forEach((s, i) => {
         minute += 2.5
         const set: SetRow = {
           ...meta,
           id: newId(),
           session_id: session.id,
-          session_exercise_id: se.id,
+          session_exercise_id: sessionExercise.id,
           exercise_id: e.exerciseId,
           plan_set_target_id: null,
           order: i,

@@ -160,10 +160,12 @@ export function instantiateWorkout(
   session.notes = preset?.description ?? null
   const out: WorkoutRows = { session, exercises: [], targets: [], missing: [] }
   if (!preset) {
-    custom.forEach((ce, n) => {
-      const pe = newPlanExerciseRow(ctx, session.id, ce.exerciseId, n)
-      out.exercises.push(pe)
-      ce.targets.forEach((t, i) => out.targets.push(newTargetRow(ctx, pe.id, i, t)))
+    custom.forEach((customExercise, n) => {
+      const planExercise = newPlanExerciseRow(ctx, session.id, customExercise.exerciseId, n)
+      out.exercises.push(planExercise)
+      customExercise.targets.forEach((t, i) =>
+        out.targets.push(newTargetRow(ctx, planExercise.id, i, t)),
+      )
     })
     return out
   }
@@ -181,20 +183,20 @@ export function instantiateWorkout(
       out.missing.push(te.name)
       continue
     }
-    const pe = newPlanExerciseRow(ctx, session.id, exerciseId, n++)
+    const planExercise = newPlanExerciseRow(ctx, session.id, exerciseId, n++)
     if (te.superset) {
       if (!groupIds.has(te.superset)) groupIds.set(te.superset, ctx.newId())
-      pe.group_id = groupIds.get(te.superset)!
-      pe.group_type = (groupSizes.get(te.superset) ?? 0) >= 3 ? 'giant' : 'superset'
+      planExercise.group_id = groupIds.get(te.superset)!
+      planExercise.group_type = (groupSizes.get(te.superset) ?? 0) >= 3 ? 'giant' : 'superset'
     }
-    pe.alternatives = (te.alternatives ?? [])
+    planExercise.alternatives = (te.alternatives ?? [])
       .map((name) => exerciseIdByName.get(name))
       .filter((id): id is string => Boolean(id))
-    out.exercises.push(pe)
+    out.exercises.push(planExercise)
 
     for (let i = 0; i < te.sets; i++) {
       out.targets.push(
-        newTargetRow(ctx, pe.id, i, {
+        newTargetRow(ctx, planExercise.id, i, {
           set_type: 'working',
           reps_min: te.min,
           reps_max: te.max,

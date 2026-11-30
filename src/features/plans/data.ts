@@ -402,43 +402,45 @@ export async function addPlanExercise(
     await db.plan_exercises.where('plan_session_id').equals(sessionId).toArray()
   ).filter(live)
   const c = ctx()
-  const pe = newPlanExerciseRow(
+  const planExercise = newPlanExerciseRow(
     c,
     sessionId,
     exercise.id,
     Math.max(-1, ...existing.map((e) => e.order)) + 1,
   )
-  const targets = defaultTargets(exercise, logType).map((t, i) => newTargetRow(c, pe.id, i, t))
+  const targets = defaultTargets(exercise, logType).map((t, i) =>
+    newTargetRow(c, planExercise.id, i, t),
+  )
   await save([
-    { table: 'plan_exercises', row: pe },
+    { table: 'plan_exercises', row: planExercise },
     ...targets.map((row) => ({ table: 'plan_set_targets' as const, row })),
   ])
-  return pe.id
+  return planExercise.id
 }
 
 export async function updatePlanExercise(
-  pe: PlanExerciseRow,
+  planExercise: PlanExerciseRow,
   patch: Partial<PlanExerciseRow>,
 ): Promise<void> {
-  await saveOne('plan_exercises', { ...pe, ...patch })
+  await saveOne('plan_exercises', { ...planExercise, ...patch })
 }
 
-export async function removePlanExercise(pe: PlanExerciseRow): Promise<Change[]> {
+export async function removePlanExercise(planExercise: PlanExerciseRow): Promise<Change[]> {
   const targets = (
-    await db.plan_set_targets.where('plan_exercise_id').equals(pe.id).toArray()
+    await db.plan_set_targets.where('plan_exercise_id').equals(planExercise.id).toArray()
   ).filter(live)
   const changes = [
     ...targets.map((t) => deletion('plan_set_targets', t)),
-    deletion('plan_exercises', pe),
+    deletion('plan_exercises', planExercise),
   ]
   await save(changes)
   return changes
 }
 
 /** Replace all set targets for a planned exercise. */
-export async function setTargets(pe: PlanExerciseRow, next: TargetLike[]): Promise<void> {
+export async function setTargets(planExercise: PlanExerciseRow, next: TargetLike[]): Promise<void> {
   const current = (
-    await db.plan_set_targets.where('plan_exercise_id').equals(pe.id).toArray()
+    await db.plan_set_targets.where('plan_exercise_id').equals(planExercise.id).toArray()
   ).filter(live)
   const c = ctx()
   // Reuse existing rows in place where possible (keeps ids stable for logged sets).
@@ -446,7 +448,7 @@ export async function setTargets(pe: PlanExerciseRow, next: TargetLike[]): Promi
     const prev = current[i]
     return prev
       ? { table: 'plan_set_targets', row: { ...prev, ...t, order: i } }
-      : { table: 'plan_set_targets', row: newTargetRow(c, pe.id, i, t) }
+      : { table: 'plan_set_targets', row: newTargetRow(c, planExercise.id, i, t) }
   })
   for (const extra of current.slice(next.length)) changes.push(deletion('plan_set_targets', extra))
   await save(changes)
@@ -468,9 +470,12 @@ export async function linkWithNext(list: PlanExerciseRow[], index: number): Prom
   )
 }
 
-export async function unlinkGroup(list: PlanExerciseRow[], pe: PlanExerciseRow): Promise<void> {
-  if (!pe.group_id) return
-  const members = list.filter((e) => e.group_id === pe.group_id)
+export async function unlinkGroup(
+  list: PlanExerciseRow[],
+  planExercise: PlanExerciseRow,
+): Promise<void> {
+  if (!planExercise.group_id) return
+  const members = list.filter((e) => e.group_id === planExercise.group_id)
   await save(
     members.map((e) => ({
       table: 'plan_exercises' as const,
@@ -569,16 +574,16 @@ export async function startFromPlan(
     updated_at: c.now,
     deleted_at: null,
   }
-  const items: SessionExercise[] = exercises.map((pe, i) => ({
+  const items: SessionExercise[] = exercises.map((planExercise, i) => ({
     id: c.newId(),
     user_id: c.userId,
     session_id: session.id,
-    exercise_id: pe.exercise_id,
-    plan_exercise_id: pe.id,
+    exercise_id: planExercise.exercise_id,
+    plan_exercise_id: planExercise.id,
     order: i,
-    group_id: pe.group_id,
-    group_type: pe.group_type,
-    rest_seconds: pe.rest_seconds,
+    group_id: planExercise.group_id,
+    group_type: planExercise.group_type,
+    rest_seconds: planExercise.rest_seconds,
     notes: null,
     created_at: c.now,
     updated_at: c.now,
@@ -593,42 +598,42 @@ export async function startFromPlan(
 
 /** "Also add to plan": puts an exercise added mid-workout into the plan session too. */
 export async function addWorkoutExerciseToPlan(
-  se: SessionExercise,
+  sessionExercise: SessionExercise,
   planSessionId: string,
   exercise: Exercise,
   logType: LogType,
 ): Promise<void> {
   const peId = await addPlanExercise(planSessionId, exercise, logType)
-  await saveOne('session_exercises', { ...se, plan_exercise_id: peId })
+  await saveOne('session_exercises', { ...sessionExercise, plan_exercise_id: peId })
   const session = await db.plan_sessions.get(planSessionId)
   if (session) await snapshotIfChanged(session.plan_id, `Added ${exercise.name} during a workout`)
 }
 
 /** "Also remove from plan". */
 export async function removeFromPlan(planExerciseId: string, exerciseName: string): Promise<void> {
-  const pe = await db.plan_exercises.get(planExerciseId)
-  if (!pe || pe.deleted_at) return
-  await removePlanExercise(pe)
-  const session = await db.plan_sessions.get(pe.plan_session_id)
+  const planExercise = await db.plan_exercises.get(planExerciseId)
+  if (!planExercise || planExercise.deleted_at) return
+  await removePlanExercise(planExercise)
+  const session = await db.plan_sessions.get(planExercise.plan_session_id)
   if (session) await snapshotIfChanged(session.plan_id, `Removed ${exerciseName} during a workout`)
 }
 
 /** Swap the exercise in today's workout; optionally make the swap permanent in the plan. */
 export async function swapExercise(
-  se: SessionExercise,
+  sessionExercise: SessionExercise,
   replacement: Exercise,
   alsoInPlan: boolean,
 ): Promise<void> {
-  await saveOne('session_exercises', { ...se, exercise_id: replacement.id })
-  if (!alsoInPlan || !se.plan_exercise_id) return
-  const pe = await db.plan_exercises.get(se.plan_exercise_id)
-  if (!pe || pe.deleted_at) return
+  await saveOne('session_exercises', { ...sessionExercise, exercise_id: replacement.id })
+  if (!alsoInPlan || !sessionExercise.plan_exercise_id) return
+  const planExercise = await db.plan_exercises.get(sessionExercise.plan_exercise_id)
+  if (!planExercise || planExercise.deleted_at) return
   // Keep the old exercise as a swap option
-  const alternatives = [...new Set([pe.exercise_id, ...pe.alternatives])].filter(
-    (id) => id !== replacement.id,
-  )
-  await saveOne('plan_exercises', { ...pe, exercise_id: replacement.id, alternatives })
-  const session = await db.plan_sessions.get(pe.plan_session_id)
+  const alternatives = [
+    ...new Set([planExercise.exercise_id, ...planExercise.alternatives]),
+  ].filter((id) => id !== replacement.id)
+  await saveOne('plan_exercises', { ...planExercise, exercise_id: replacement.id, alternatives })
+  const session = await db.plan_sessions.get(planExercise.plan_session_id)
   if (session) await snapshotIfChanged(session.plan_id, `Swapped to ${replacement.name}`)
 }
 

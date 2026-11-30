@@ -121,18 +121,18 @@ export function PlanSessionScreen() {
         )}
         <SortableList
           items={exercises}
-          keyOf={(pe) => pe.id}
+          keyOf={(planExercise) => planExercise.id}
           enabled={reordering}
           onReorder={(next) => void saveOrder('plan_exercises', next)}
-          render={(pe) => {
-            const ex = byId.get(pe.exercise_id)
-            const targets = rows.targets.filter((t) => t.plan_exercise_id === pe.id)
-            const label = labels.get(pe.id)
+          render={(planExercise) => {
+            const ex = byId.get(planExercise.exercise_id)
+            const targets = rows.targets.filter((t) => t.plan_exercise_id === planExercise.id)
+            const label = labels.get(planExercise.id)
             return (
               <button
                 type="button"
                 onClick={() => {
-                  if (!reordering) setOpenId(pe.id)
+                  if (!reordering) setOpenId(planExercise.id)
                 }}
                 className={`flex w-full min-w-0 items-center gap-3 rounded-2xl bg-surface p-4 text-left ${
                   label ? 'border-l-4 border-accent' : ''
@@ -226,7 +226,7 @@ export function PlanSessionScreen() {
       {open && (
         <PlanExerciseSheet
           key={open.id}
-          pe={open}
+          planExercise={open}
           exercise={byId.get(open.exercise_id)}
           list={exercises}
           index={openIndex}

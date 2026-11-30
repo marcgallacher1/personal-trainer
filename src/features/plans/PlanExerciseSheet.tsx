@@ -43,7 +43,7 @@ const plain = (t: PlanSetTargetRow): TargetLike => ({
 })
 
 interface Props {
-  pe: PlanExerciseRow
+  planExercise: PlanExerciseRow
   exercise: Exercise | undefined
   list: PlanExerciseRow[]
   index: number
@@ -52,7 +52,14 @@ interface Props {
 }
 
 /** Edit one planned exercise: per-set targets, progression, swap options, supersets. */
-export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose }: Props) {
+export function PlanExerciseSheet({
+  planExercise,
+  exercise,
+  list,
+  index,
+  targets,
+  onClose,
+}: Props) {
   const logType = asLogType(exercise?.log_type)
   const timed = isTimed(logType)
   const library = useExercises()
@@ -67,7 +74,7 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
     rir: first?.target_rir ?? (timed ? null : 1),
   })
 
-  const write = (next: TargetLike[]) => void setTargets(pe, next)
+  const write = (next: TargetLike[]) => void setTargets(planExercise, next)
   const editTarget = (i: number, patch: Partial<TargetLike>) =>
     write(targets.map((t, j) => (j === i ? { ...plain(t), ...patch } : plain(t))))
 
@@ -78,7 +85,9 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
   }
 
   const names = new Map((library ?? []).map((e) => [e.id, e.name]))
-  const groupMates = pe.group_id ? list.filter((e) => e.group_id === pe.group_id) : []
+  const groupMates = planExercise.group_id
+    ? list.filter((e) => e.group_id === planExercise.group_id)
+    : []
   const unit = timed ? 's' : 'reps'
 
   return (
@@ -251,15 +260,15 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
               <button
                 key={p.id}
                 type="button"
-                aria-pressed={pe.progression_rule === p.id}
-                onClick={() => void updatePlanExercise(pe, { progression_rule: p.id })}
+                aria-pressed={planExercise.progression_rule === p.id}
+                onClick={() => void updatePlanExercise(planExercise, { progression_rule: p.id })}
                 className={`flex min-h-12 flex-col justify-center rounded-xl px-4 py-2 text-left ${
-                  pe.progression_rule === p.id ? 'bg-accent text-accent-fg' : 'bg-surface'
+                  planExercise.progression_rule === p.id ? 'bg-accent text-accent-fg' : 'bg-surface'
                 }`}
               >
                 <span className="font-semibold">{p.name}</span>
                 <span
-                  className={`text-xs ${pe.progression_rule === p.id ? 'opacity-80' : 'text-muted'}`}
+                  className={`text-xs ${planExercise.progression_rule === p.id ? 'opacity-80' : 'text-muted'}`}
                 >
                   {p.hint}
                 </span>
@@ -276,19 +285,19 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
           <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
             Superset
           </h3>
-          {pe.group_id ? (
+          {planExercise.group_id ? (
             <div className="rounded-2xl bg-surface p-4">
               <p className="text-sm">
                 With:{' '}
                 {groupMates
-                  .filter((m) => m.id !== pe.id)
+                  .filter((m) => m.id !== planExercise.id)
                   .map((m) => names.get(m.exercise_id))
                   .join(', ')}
               </p>
               <button
                 type="button"
                 className="mt-2 h-10 text-sm font-semibold text-danger"
-                onClick={() => void unlinkGroup(list, pe)}
+                onClick={() => void unlinkGroup(list, planExercise)}
               >
                 Unlink superset
               </button>
@@ -314,7 +323,7 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
             Swap options (if the kit’s taken)
           </h3>
           <ul className="flex flex-col gap-2">
-            {pe.alternatives.map((id) => (
+            {planExercise.alternatives.map((id) => (
               <li
                 key={id}
                 className="flex items-center justify-between rounded-xl bg-surface px-4 py-3"
@@ -325,8 +334,8 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
                   aria-label="Remove swap option"
                   className="h-8 w-8 text-muted"
                   onClick={() =>
-                    void updatePlanExercise(pe, {
-                      alternatives: pe.alternatives.filter((a) => a !== id),
+                    void updatePlanExercise(planExercise, {
+                      alternatives: planExercise.alternatives.filter((a) => a !== id),
                     })
                   }
                 >
@@ -350,13 +359,13 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
             Notes & cues
           </h3>
           <textarea
-            defaultValue={pe.notes ?? ''}
+            defaultValue={planExercise.notes ?? ''}
             placeholder="Seat height, tempo, cues…"
             rows={2}
             className="w-full resize-none rounded-2xl bg-surface p-4 outline-none"
             onBlur={(e) => {
               const notes = e.target.value.trim() || null
-              if (notes !== pe.notes) void updatePlanExercise(pe, { notes })
+              if (notes !== planExercise.notes) void updatePlanExercise(planExercise, { notes })
             }}
           />
         </section>
@@ -365,7 +374,7 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
           type="button"
           className="h-12 rounded-xl bg-surface font-semibold text-danger"
           onClick={async () => {
-            await removePlanExercise(pe)
+            await removePlanExercise(planExercise)
             onClose()
             showToast({ message: `Removed ${exercise?.name ?? 'exercise'}` })
           }}
@@ -381,11 +390,14 @@ export function PlanExerciseSheet({ pe, exercise, list, index, targets, onClose 
         onClose={() => setPickingAlt(false)}
       >
         <ExerciseList
-          added={new Set([pe.exercise_id, ...pe.alternatives])}
+          added={new Set([planExercise.exercise_id, ...planExercise.alternatives])}
           onPick={(e) => {
             setPickingAlt(false)
-            if (e.id === pe.exercise_id || pe.alternatives.includes(e.id)) return
-            void updatePlanExercise(pe, { alternatives: [...pe.alternatives, e.id] })
+            if (e.id === planExercise.exercise_id || planExercise.alternatives.includes(e.id))
+              return
+            void updatePlanExercise(planExercise, {
+              alternatives: [...planExercise.alternatives, e.id],
+            })
           }}
         />
       </Sheet>

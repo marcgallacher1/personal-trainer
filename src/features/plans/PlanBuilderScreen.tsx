@@ -164,10 +164,10 @@ export function PlanBuilderScreen() {
     if (picked.added) {
       await addPlanExercise(session.id, picked.exercise, asLogType(picked.exercise.log_type))
     } else {
-      const pe = existing?.exercises.find(
+      const planExercise = existing?.exercises.find(
         (e) => e.plan_session_id === session.id && e.exercise_id === picked.exercise.id,
       )
-      if (pe) await removePlanExercise(pe)
+      if (planExercise) await removePlanExercise(planExercise)
     }
   }
 

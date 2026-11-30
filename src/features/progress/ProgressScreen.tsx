@@ -20,7 +20,7 @@ import { BodyMap } from '../plans/BodyMap'
 import { useProfile } from '../plans/data'
 import { musclesFor, useTrainingData, type TrainingData } from './data'
 
-const pct = (v: number) => `${Math.round(v * 100)}%`
+const percent = (v: number) => `${Math.round(v * 100)}%`
 const kg = (v: number) => `${Math.round(v * 10) / 10} kg`
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -89,7 +89,9 @@ function FollowingCard({ data }: { data: TrainingData }) {
         <span className="text-2xl text-muted">›</span>
       </div>
       <div className="mt-3 flex items-end gap-4">
-        <p className="text-5xl font-bold tabular-nums">{s.score === null ? '—' : pct(s.score)}</p>
+        <p className="text-5xl font-bold tabular-nums">
+          {s.score === null ? '—' : percent(s.score)}
+        </p>
         <div className="flex h-12 flex-1 items-end gap-1" aria-hidden>
           {recent.map((w) => (
             <span

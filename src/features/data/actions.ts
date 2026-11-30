@@ -33,9 +33,9 @@ export async function importWorkouts(workouts: readonly ImportedWorkout[]): Prom
     const items = new Map<string, SessionExercise>()
     const perItem = new Map<string, number>()
     w.sets.forEach((s, i) => {
-      let se = items.get(s.exerciseId)
-      if (!se) {
-        se = {
+      let sessionExercise = items.get(s.exerciseId)
+      if (!sessionExercise) {
+        sessionExercise = {
           ...meta,
           id: newId(),
           session_id: session.id,
@@ -47,16 +47,16 @@ export async function importWorkouts(workouts: readonly ImportedWorkout[]): Prom
           rest_seconds: null,
           notes: null,
         }
-        items.set(s.exerciseId, se)
-        changes.push({ table: 'session_exercises', row: se })
+        items.set(s.exerciseId, sessionExercise)
+        changes.push({ table: 'session_exercises', row: sessionExercise })
       }
-      const order = perItem.get(se.id) ?? 0
-      perItem.set(se.id, order + 1)
+      const order = perItem.get(sessionExercise.id) ?? 0
+      perItem.set(sessionExercise.id, order + 1)
       const set: SetRow = {
         ...meta,
         id: newId(),
         session_id: session.id,
-        session_exercise_id: se.id,
+        session_exercise_id: sessionExercise.id,
         exercise_id: s.exerciseId,
         plan_set_target_id: null,
         order,

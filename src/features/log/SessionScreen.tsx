@@ -113,13 +113,13 @@ export function SessionScreen() {
   const active = session.ended_at === null
   const review = session.ended_at ? (reviews?.(session.id) ?? null) : null
   const workingSets = allSets.filter((s) => s.set_type !== 'warmup')
-  const openIndex = list.findIndex((se) => se.id === openId)
+  const openIndex = list.findIndex((sessionExercise) => sessionExercise.id === openId)
   const open = openIndex >= 0 ? list[openIndex] : undefined
 
   /** Picker tap: adds the exercise (the picker stays open), or takes it off again. */
   async function pick(e: Exercise) {
     const s = session!
-    const existing = list.find((se) => se.exercise_id === e.id)
+    const existing = list.find((sessionExercise) => sessionExercise.exercise_id === e.id)
     if (existing) {
       if (allSets.some((x) => x.session_exercise_id === existing.id)) {
         showToast({ message: `${e.name} has sets logged, so it stays` })
@@ -137,11 +137,14 @@ export function SessionScreen() {
         action: {
           label: 'Add to plan',
           onClick: () =>
-            void db.session_exercises.get(seId).then((se) => {
-              if (!se) return
-              void addWorkoutExerciseToPlan(se, planSessionId, e, asLogType(e.log_type)).then(() =>
-                showToast({ message: `${e.name} added to the plan` }),
-              )
+            void db.session_exercises.get(seId).then((sessionExercise) => {
+              if (!sessionExercise) return
+              void addWorkoutExerciseToPlan(
+                sessionExercise,
+                planSessionId,
+                e,
+                asLogType(e.log_type),
+              ).then(() => showToast({ message: `${e.name} added to the plan` }))
             }),
         },
       })
@@ -149,10 +152,10 @@ export function SessionScreen() {
   }
 
   /** Swiped off the list: gone from today's workout (the plan is untouched), with Undo. */
-  async function swipeAway(se: SessionExercise) {
-    const changes = await removeSessionExercise(se)
+  async function swipeAway(sessionExercise: SessionExercise) {
+    const changes = await removeSessionExercise(sessionExercise)
     showToast({
-      message: `Removed ${byId.get(se.exercise_id)?.name ?? 'exercise'}`,
+      message: `Removed ${byId.get(sessionExercise.exercise_id)?.name ?? 'exercise'}`,
       action: { label: 'Undo', onClick: () => void undoDeletion(changes) },
     })
   }
@@ -235,23 +238,23 @@ export function SessionScreen() {
           </div>
           <SortableList
             items={list}
-            keyOf={(se) => se.id}
+            keyOf={(sessionExercise) => sessionExercise.id}
             enabled={reordering}
             onReorder={(next) => void saveOrder('session_exercises', next)}
-            render={(se) => (
-              <SwipeToRemove enabled={!reordering} onRemove={() => void swipeAway(se)}>
+            render={(sessionExercise) => (
+              <SwipeToRemove enabled={!reordering} onRemove={() => void swipeAway(sessionExercise)}>
                 <SummaryCard
-                  name={byId.get(se.exercise_id)?.name ?? 'Unknown exercise'}
-                  logType={asLogType(byId.get(se.exercise_id)?.log_type)}
-                  loadMode={asLoadMode(byId.get(se.exercise_id)?.load_mode)}
-                  sets={allSets.filter((s) => s.session_exercise_id === se.id)}
+                  name={byId.get(sessionExercise.exercise_id)?.name ?? 'Unknown exercise'}
+                  logType={asLogType(byId.get(sessionExercise.exercise_id)?.log_type)}
+                  loadMode={asLoadMode(byId.get(sessionExercise.exercise_id)?.load_mode)}
+                  sets={allSets.filter((s) => s.session_exercise_id === sessionExercise.id)}
                   planned={plannedFor(
-                    se.plan_exercise_id,
-                    asLogType(byId.get(se.exercise_id)?.log_type),
+                    sessionExercise.plan_exercise_id,
+                    asLogType(byId.get(sessionExercise.exercise_id)?.log_type),
                   )}
-                  notes={se.notes}
+                  notes={sessionExercise.notes}
                   onOpen={() => {
-                    if (!reordering) setOpenId(se.id)
+                    if (!reordering) setOpenId(sessionExercise.id)
                   }}
                 />
               </SwipeToRemove>
@@ -382,7 +385,7 @@ export function SessionScreen() {
       >
         <ExerciseList
           recentFirst
-          added={new Set(list.map((se) => se.exercise_id))}
+          added={new Set(list.map((sessionExercise) => sessionExercise.exercise_id))}
           onPick={(e) => void pick(e)}
         />
         <Link
@@ -396,7 +399,7 @@ export function SessionScreen() {
       {open && (
         <ExerciseLogger
           key={open.id}
-          se={open}
+          sessionExercise={open}
           exercise={byId.get(open.exercise_id)}
           sets={allSets.filter((s) => s.session_exercise_id === open.id)}
           // Rest timer runs from the last set of any exercise, only while training live

@@ -15,7 +15,8 @@ interface Props {
   onChange: (v: number) => void
 }
 
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100))
+const formatNumber = (n: number) =>
+  Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)
 
 /** "90" → 90, "1:30" → 90, "2,5" → 2.5 */
 function parse(text: string): number {
@@ -39,7 +40,7 @@ export function Stepper({
   onChange,
 }: Props) {
   const [editing, setEditing] = useState<string | null>(null)
-  const display = format ?? fmt
+  const display = format ?? formatNumber
 
   const commit = () => {
     if (editing === null) return
@@ -76,7 +77,7 @@ export function Stepper({
         <button
           type="button"
           className="h-14 w-full min-w-0 text-center text-2xl font-semibold tabular-nums"
-          onClick={() => setEditing(value === 0 ? '' : fmt(value))}
+          onClick={() => setEditing(value === 0 ? '' : formatNumber(value))}
         >
           {value === 0 && emptyLabel ? (
             <span className="text-muted">{emptyLabel}</span>

@@ -59,7 +59,7 @@ function Report({
     if (report.final) void storeReport(report)
   }, [report])
 
-  const pct = report.last.sets
+  const percent = report.last.sets
     ? Math.round(((report.sets - report.last.sets) / report.last.sets) * 100)
     : null
 
@@ -85,8 +85,8 @@ function Report({
           label="Sets"
           value={String(report.sets)}
           note={
-            pct !== null && report.final && pct !== 0
-              ? `${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}%`
+            percent !== null && report.final && percent !== 0
+              ? `${percent > 0 ? '↑' : '↓'} ${Math.abs(percent)}%`
               : undefined
           }
         />

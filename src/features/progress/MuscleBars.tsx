@@ -1,6 +1,6 @@
 import type { MuscleVolume } from '../../lib/rating/rate'
 
-const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
+const formatNumber = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
 
 /** One bar per muscle: sets against its max, coloured low / in range / a lot. */
 export function MuscleBars({ muscles }: { muscles: readonly MuscleVolume[] }) {
@@ -20,7 +20,7 @@ export function MuscleBars({ muscles }: { muscles: readonly MuscleVolume[] }) {
               />
             </span>
             <span className="w-16 shrink-0 text-right tabular-nums">
-              {fmt(m.sets)}
+              {formatNumber(m.sets)}
               {m.min > 0 && <span className="text-muted">/{m.min}</span>}
             </span>
           </li>

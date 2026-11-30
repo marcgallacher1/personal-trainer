@@ -124,7 +124,7 @@ function Figure({
   )
 }
 
-const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
+const formatNumber = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
 
 export function BodyMap({ muscles }: { muscles: readonly MuscleVolume[] }) {
   const byId = new Map(muscles.map((m) => [m.id, m]))
@@ -169,9 +169,9 @@ export function BodyMap({ muscles }: { muscles: readonly MuscleVolume[] }) {
             <p className="text-muted">
               {m.paused
                 ? 'Paused in your goals — not counted.'
-                : `${fmt(m.sets)} sets a week (aim for ${m.min}–${m.max}) · trained ${
+                : `${formatNumber(m.sets)} sets a week (aim for ${m.min}–${m.max}) · trained ${
                     m.frequency >= 1.75
-                      ? `${fmt(Math.round(m.frequency))}× a week`
+                      ? `${formatNumber(Math.round(m.frequency))}× a week`
                       : m.frequency > 0
                         ? 'about once a week'
                         : 'not yet'

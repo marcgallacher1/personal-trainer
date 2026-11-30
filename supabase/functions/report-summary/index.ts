@@ -64,15 +64,16 @@ Deno.serve(async (req) => {
 
   const client = new Anthropic({ apiKey: key })
   try {
-    const res = await client.messages.create({
+    const response = await client.messages.create({
       model: 'claude-opus-5-5',
       max_tokens: 2000,
       output_config: { effort: 'low' },
       system: SYSTEM,
       messages: [{ role: 'user', content }],
     })
-    if (res.stop_reason === 'refusal') return Response.json({ summary: null }, { headers: CORS })
-    const summary = res.content
+    if (response.stop_reason === 'refusal')
+      return Response.json({ summary: null }, { headers: CORS })
+    const summary = response.content
       .flatMap((b) => (b.type === 'text' ? [b.text] : []))
       .join('')
       .trim()

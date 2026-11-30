@@ -26,8 +26,8 @@ export function nextInRotation<T extends SessionRef>(
     .filter((w) => w.active && w.plan_session_id && ids.has(w.plan_session_id))
     .toSorted((a, b) => b.started_at.localeCompare(a.started_at))[0]
   if (!last) return ordered[0]!
-  const idx = ordered.findIndex((s) => s.id === last.plan_session_id)
-  return ordered[(idx + 1) % ordered.length]!
+  const index = ordered.findIndex((s) => s.id === last.plan_session_id)
+  return ordered[(index + 1) % ordered.length]!
 }
 
 export interface WeekdayAssignment {

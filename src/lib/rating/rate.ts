@@ -166,14 +166,14 @@ const LEEWAY = 1.1
 const MAX_SETS_PER_EXERCISE = 5
 
 const round1 = (n: number) => Math.round(n * 2) / 2
-const pct = (n: number) => Math.round(Math.max(0, Math.min(1, n)) * 100)
+const percent = (n: number) => Math.round(Math.max(0, Math.min(1, n)) * 100)
 const working = (sets: readonly TargetLike[]) => sets.filter((s) => s.set_type !== 'warmup')
 const lower = (name: string) => name.charAt(0).toLowerCase() + name.slice(1)
 const weightedMean = (items: { w: number; v: number }[]) => {
   const total = items.reduce((a, b) => a + b.w, 0)
   return total ? items.reduce((a, b) => a + b.w * b.v, 0) / total : 1
 }
-const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
+const formatNumber = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1))
 
 export function rangeFor(m: Pick<MuscleGoal, 'id' | 'min' | 'max' | 'priority'>): {
   min: number
@@ -212,10 +212,10 @@ export function ratePlan(input: RatingInput): Rating {
   const perWorkout = new Map<string, Map<string, number>>()
   for (const w of workouts) {
     const m = new Map<string, number>()
-    for (const pe of w.exercises) {
-      const ex = exercises.get(pe.exerciseId)
+    for (const planExercise of w.exercises) {
+      const ex = exercises.get(planExercise.exerciseId)
       if (!ex) continue
-      const n = working(pe.sets).length
+      const n = working(planExercise.sets).length
       for (const mm of ex.muscles) m.set(mm.muscleId, (m.get(mm.muscleId) ?? 0) + n * mm.weight)
     }
     perWorkout.set(w.id, m)
@@ -305,9 +305,10 @@ export function ratePlan(input: RatingInput): Rating {
   const patternSets = (patterns: string[]) => {
     let n = 0
     for (const w of workouts) {
-      for (const pe of w.exercises) {
-        const ex = exercises.get(pe.exerciseId)
-        if (ex && patterns.includes(ex.pattern)) n += working(pe.sets).length * w.timesPerWeek
+      for (const planExercise of w.exercises) {
+        const ex = exercises.get(planExercise.exerciseId)
+        if (ex && patterns.includes(ex.pattern))
+          n += working(planExercise.sets).length * w.timesPerWeek
       }
     }
     return n
@@ -346,8 +347,8 @@ export function ratePlan(input: RatingInput): Rating {
     } else {
       ratioCheck(pull, push, 0.9, 1.6, 'Pushing and pulling are nicely balanced.', (r) =>
         r < 0.9
-          ? `A bit more pressing than pulling (${fmt(round1(push))} vs ${fmt(round1(pull))} sets) — your shoulders will thank you for an extra row.`
-          : `Lots more pulling than pressing (${fmt(round1(pull))} vs ${fmt(round1(push))} sets).`,
+          ? `A bit more pressing than pulling (${formatNumber(round1(push))} vs ${formatNumber(round1(pull))} sets) — your shoulders will thank you for an extra row.`
+          : `Lots more pulling than pressing (${formatNumber(round1(pull))} vs ${formatNumber(round1(push))} sets).`,
       )
     }
     ratioCheck(
@@ -387,9 +388,9 @@ export function ratePlan(input: RatingInput): Rating {
   // --- Coverage ------------------------------------------------------------
   const usedPatterns = new Set<string>()
   for (const w of workouts) {
-    for (const pe of w.exercises) {
-      const ex = exercises.get(pe.exerciseId)
-      if (ex && working(pe.sets).length) usedPatterns.add(ex.pattern)
+    for (const planExercise of w.exercises) {
+      const ex = exercises.get(planExercise.exerciseId)
+      if (ex && working(planExercise.sets).length) usedPatterns.add(ex.pattern)
     }
   }
   const expected = PATTERNS.filter((p) => p.needs.some((id) => activeIds.has(id)))
@@ -440,9 +441,9 @@ export function ratePlan(input: RatingInput): Rating {
     : 0
   const minutes = workouts.map((w) => {
     let seconds = 5 * 60 // warm-up
-    for (const pe of w.exercises) {
-      const ex = exercises.get(pe.exerciseId)
-      seconds += working(pe.sets).length * ((ex?.restSeconds ?? 120) + 40)
+    for (const planExercise of w.exercises) {
+      const ex = exercises.get(planExercise.exerciseId)
+      seconds += working(planExercise.sets).length * ((ex?.restSeconds ?? 120) + 40)
     }
     return { w, minutes: Math.round(seconds / 60) }
   })
@@ -468,10 +469,10 @@ export function ratePlan(input: RatingInput): Rating {
   let fit = 0
   let counted = 0
   for (const w of workouts) {
-    for (const pe of w.exercises) {
-      const ex = exercises.get(pe.exerciseId)
+    for (const planExercise of w.exercises) {
+      const ex = exercises.get(planExercise.exerciseId)
       if (!ex || isTimed(ex.logType)) continue
-      for (const s of working(pe.sets)) {
+      for (const s of working(planExercise.sets)) {
         const lo = s.reps_min ?? s.reps_max
         const hi = s.reps_max ?? s.reps_min
         if (lo === null || hi === null) continue
@@ -489,7 +490,7 @@ export function ratePlan(input: RatingInput): Rating {
 
   const prioritiesOk = trained.filter((m) => m.priority && m.status === 'ok')
   for (const m of prioritiesOk) {
-    strengths.push(`${m.name} (a priority): ${fmt(m.sets)} sets a week — right in range.`)
+    strengths.push(`${m.name} (a priority): ${formatNumber(m.sets)} sets a week — right in range.`)
   }
   if (trained.length && inRange.length >= trained.length * 0.6) {
     strengths.push(
@@ -524,13 +525,13 @@ export function ratePlan(input: RatingInput): Rating {
         text:
           m.sets === 0
             ? `${m.name}: no direct work yet (aim for ${m.min}–${m.max} sets a week).`
-            : `${m.name}: ${fmt(m.sets)} sets a week — aim for ${m.min}–${m.max}.`,
+            : `${m.name}: ${formatNumber(m.sets)} sets a week — aim for ${m.min}–${m.max}.`,
         fix: fixes.addForMuscle(m),
       })
     } else if (m.status === 'high') {
       overdone.push({
         muscleId: m.id,
-        text: `${m.name}: ${fmt(m.sets)} sets a week — more than ${m.max} rarely adds much and eats into recovery.`,
+        text: `${m.name}: ${formatNumber(m.sets)} sets a week — more than ${m.max} rarely adds much and eats into recovery.`,
         fix: fixes.trimForMuscle(m),
       })
     }
@@ -582,7 +583,7 @@ export function ratePlan(input: RatingInput): Rating {
     if (worst) {
       overdone.push({
         muscleId: m.id,
-        text: `${m.name}: ${fmt(round1(worst.v))} sets in ${worst.w.name}. Past about ${PER_SESSION_MAX} hard sets for one muscle in a session, extra sets add little — they do more on another day.`,
+        text: `${m.name}: ${formatNumber(round1(worst.v))} sets in ${worst.w.name}. Past about ${PER_SESSION_MAX} hard sets for one muscle in a session, extra sets add little — they do more on another day.`,
       })
     }
   }
@@ -597,13 +598,13 @@ export function ratePlan(input: RatingInput): Rating {
     {
       id: 'volume',
       label: 'Volume',
-      score: pct(volumeScore),
+      score: percent(volumeScore),
       summary: `${inRange.length} of ${trained.length} muscles in their weekly set range.`,
     },
     {
       id: 'balance',
       label: 'Balance',
-      score: pct(balanceScore),
+      score: percent(balanceScore),
       summary: checks.length
         ? checks.every((c) => c.ok)
           ? 'Push, pull and shoulders are well balanced.'
@@ -613,13 +614,13 @@ export function ratePlan(input: RatingInput): Rating {
     {
       id: 'frequency',
       label: 'Frequency',
-      score: pct(freqScore),
+      score: percent(freqScore),
       summary: `${needsFreq.filter((m) => m.frequency >= 1.75).length} of ${needsFreq.length} muscles trained twice a week or more.`,
     },
     {
       id: 'coverage',
       label: 'Coverage',
-      score: pct(coverageScore),
+      score: percent(coverageScore),
       summary: missing.length
         ? `Missing: ${missing.map((p) => p.label.replace(/ \(.*\)/, '')).join(', ')}.`
         : 'All the movement patterns you need are there.',
@@ -627,7 +628,7 @@ export function ratePlan(input: RatingInput): Rating {
     {
       id: 'recovery',
       label: 'Recovery',
-      score: pct(recoveryScore),
+      score: percent(recoveryScore),
       summary:
         backToBack.length === 0 && !long.length
           ? 'Good spacing and sensible session lengths.'
@@ -643,7 +644,7 @@ export function ratePlan(input: RatingInput): Rating {
     {
       id: 'goal',
       label: 'Goal fit',
-      score: pct(goalScore),
+      score: percent(goalScore),
       summary: counted ? goalSummary(input.focus, goalScore) : 'No rep targets to check yet.',
     },
   ]
@@ -721,7 +722,7 @@ class FixBuilder {
       const m = this.perWorkout.get(w.id)
       let affinity = 0
       family.forEach((id, i) => (affinity += (m?.get(id) ?? 0) * (family.length - i)))
-      const size = w.exercises.reduce((a, pe) => a + working(pe.sets).length, 0)
+      const size = w.exercises.reduce((a, planExercise) => a + working(planExercise.sets).length, 0)
       if (!best || affinity > best.affinity || (affinity === best.affinity && size < best.size)) {
         best = { w, affinity, size }
       }
@@ -733,7 +734,7 @@ class FixBuilder {
     for (const name of names) {
       const ex = this.byName.get(name)
       if (!ex || this.used.has(ex.id)) continue
-      if (w.exercises.some((pe) => pe.exerciseId === ex.id)) continue
+      if (w.exercises.some((planExercise) => planExercise.exerciseId === ex.id)) continue
       this.used.add(ex.id)
       this.addedPatterns.add(ex.pattern)
       return ex
@@ -747,19 +748,19 @@ class FixBuilder {
     if (!w) return undefined
     const sets = Math.min(4, Math.max(2, Math.ceil((m.min - m.sets) / Math.max(1, w.timesPerWeek))))
     // Already has an exercise for it with room for more sets: add sets to that instead
-    for (const pe of w.exercises) {
-      const ex = this.input.exercises.get(pe.exerciseId)
-      const n = working(pe.sets).length
-      if (!ex || this.used.has(pe.id) || n >= MAX_SETS_PER_EXERCISE) continue
+    for (const planExercise of w.exercises) {
+      const ex = this.input.exercises.get(planExercise.exerciseId)
+      const n = working(planExercise.sets).length
+      if (!ex || this.used.has(planExercise.id) || n >= MAX_SETS_PER_EXERCISE) continue
       if (!ex.muscles.some((x) => x.muscleId === m.id && x.weight >= 1)) continue
-      this.used.add(pe.id)
+      this.used.add(planExercise.id)
       const next = Math.min(MAX_SETS_PER_EXERCISE, n + sets)
       return {
         kind: 'sets',
         id: `more:${m.id}`,
         text: `Add ${next - n} set${next - n === 1 ? '' : 's'} to ${ex.name} in ${w.name} (${n} → ${next})`,
         workoutId: w.id,
-        planExerciseId: pe.id,
+        planExerciseId: planExercise.id,
         sets: next,
       }
     }
@@ -796,13 +797,14 @@ class FixBuilder {
     // The planned exercise doing the most for this muscle
     let best: { w: RatingWorkout; peId: string; name: string; n: number; per: number } | null = null
     for (const w of this.input.workouts) {
-      for (const pe of w.exercises) {
-        const ex = this.input.exercises.get(pe.exerciseId)
+      for (const planExercise of w.exercises) {
+        const ex = this.input.exercises.get(planExercise.exerciseId)
         const weight = ex?.muscles.find((x) => x.muscleId === m.id)?.weight ?? 0
-        const n = working(pe.sets).length
+        const n = working(planExercise.sets).length
         const per = weight * w.timesPerWeek
         if (!ex || weight < 1 || n < 3) continue
-        if (!best || n * per > best.n * best.per) best = { w, peId: pe.id, name: ex.name, n, per }
+        if (!best || n * per > best.n * best.per)
+          best = { w, peId: planExercise.id, name: ex.name, n, per }
       }
     }
     if (!best) return undefined
@@ -822,12 +824,12 @@ class FixBuilder {
     if (this.input.mode !== 'plan' || c.first.id === c.second.id) return undefined
     const units = (w: RatingWorkout) => {
       const map = new Map<string, { ids: string[]; push: number; pull: number }>()
-      for (const pe of w.exercises) {
-        const ex = this.input.exercises.get(pe.exerciseId)
-        const n = working(pe.sets).length
-        const key = pe.groupId ?? pe.id
+      for (const planExercise of w.exercises) {
+        const ex = this.input.exercises.get(planExercise.exerciseId)
+        const n = working(planExercise.sets).length
+        const key = planExercise.groupId ?? planExercise.id
         const u = map.get(key) ?? { ids: [], push: 0, pull: 0 }
-        u.ids.push(pe.id)
+        u.ids.push(planExercise.id)
         for (const m of ex?.muscles ?? []) {
           if (PUSH_MUSCLES.includes(m.muscleId)) u.push += n * m.weight
           if (PULL_MUSCLES.includes(m.muscleId)) u.pull += n * m.weight

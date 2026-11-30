@@ -91,8 +91,8 @@ export function generateSampleHistory(opts: {
         if (date >= today) continue
 
         const exercises: SampleSession['exercises'] = []
-        for (const pe of w.exercises) {
-          let ex = info.get(pe.exerciseId)
+        for (const planExercise of w.exercises) {
+          let ex = info.get(planExercise.exerciseId)
           if (!ex) continue
           const roll = rand()
           if (roll < 0.04) continue // skipped
@@ -106,12 +106,12 @@ export function generateSampleHistory(opts: {
           // Progress ~1%/week; the stalled lift flattens out after week 6
           const growth = 1 + 0.01 * (ex.id === stalled ? Math.min(wk, 6) : wk)
           const top = strengthOf(ex) * growth * (0.97 + rand() * 0.05)
-          const nSets = pe.sets - (rand() < 0.12 ? 1 : 0)
+          const nSets = planExercise.sets - (rand() < 0.12 ? 1 : 0)
           const sets: SampleSet[] = []
           for (let i = 0; i < Math.max(1, nSets); i++) {
             const reps = Math.max(
-              pe.repsMin,
-              Math.min(pe.repsMax, Math.round(pe.repsMax - i - rand() * 2)),
+              planExercise.repsMin,
+              Math.min(planExercise.repsMax, Math.round(planExercise.repsMax - i - rand() * 2)),
             )
             const rir = Math.min(3, Math.floor(rand() * 3))
             if (isTimed(ex.logType)) {

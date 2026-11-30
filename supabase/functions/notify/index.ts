@@ -169,10 +169,10 @@ async function loadState(db: SupabaseClient, userId: string, now: string): Promi
       const pbs = (prs ?? [])
         .filter((x) => x.session_id === s.id)
         .map((x) => {
-          const ex = (x.exercises as { name?: string } | null)?.name ?? 'Exercise'
+          const exercise = (x.exercises as { name?: string } | null)?.name ?? 'Exercise'
           return x.duration_seconds
-            ? `${ex}: ${x.duration_seconds}s`
-            : `${ex}: ${Number(x.weight_kg)} kg × ${x.reps}`
+            ? `${exercise}: ${x.duration_seconds}s`
+            : `${exercise}: ${Number(x.weight_kg)} kg × ${x.reps}`
         })
       if (pbs.length) pbWorkouts.push({ id: s.id, name: s.name, pbs: [...new Set(pbs)] })
     }

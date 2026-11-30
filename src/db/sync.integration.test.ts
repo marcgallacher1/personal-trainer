@@ -96,7 +96,7 @@ describe('offline log → push → wipe → pull', () => {
     expect(plank.log_type).toBe('duration')
     await addExercise(s2, plank)
     const sePlank = (await db.session_exercises.where('session_id').equals(s2).toArray()).find(
-      (se) => se.exercise_id === plank.id,
+      (sessionExercise) => sessionExercise.exercise_id === plank.id,
     )!
     await logSet(
       sePlank,
@@ -288,8 +288,14 @@ describe('plans round-trip', () => {
     const used = await startSession()
     const bench = (await db.exercises.toArray()).find((e) => e.name === 'Barbell Bench Press')!
     await addExercise(used, bench)
-    const se = (await db.session_exercises.where('session_id').equals(used).toArray())[0]!
-    await logSet(se, { weight_kg: 60, reps: 8, duration_seconds: null, set_type: 'working' }, null)
+    const sessionExercise = (
+      await db.session_exercises.where('session_id').equals(used).toArray()
+    )[0]!
+    await logSet(
+      sessionExercise,
+      { weight_kg: 60, reps: 8, duration_seconds: null, set_type: 'working' },
+      null,
+    )
     expect(await discardIfEmpty(used)).toBeNull()
     expect((await db.sessions.get(used))?.deleted_at).toBeNull()
   })

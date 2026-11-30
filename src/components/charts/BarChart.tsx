@@ -37,7 +37,7 @@ export function BarChart({
   const ticks = niceTicks(0, Math.max(1, ...totals, target ?? 0))
   const y = linear(0, ticks.at(-1)!, PAD.top + PLOT_H, PAD.top)
   const slot = PLOT_W / bars.length
-  const bw = Math.max(2, Math.min(28, slot * 0.7))
+  const barWidth = Math.max(2, Math.min(28, slot * 0.7))
   const a = active !== null ? bars[active] : undefined
 
   return (
@@ -76,21 +76,21 @@ export function BarChart({
                 const top = base - h
                 const isTop = j === segs.length - 1
                 const gap = j > 0 ? 2 : 0
-                const el = (
+                const element = (
                   <path
                     key={s.id}
                     d={roundedTop(
-                      cx - bw / 2,
+                      cx - barWidth / 2,
                       top,
-                      bw,
+                      barWidth,
                       Math.max(0, h - gap),
-                      isTop ? Math.min(4, bw / 2) : 0,
+                      isTop ? Math.min(4, barWidth / 2) : 0,
                     )}
                     fill={s.colour}
                   />
                 )
                 base = top
-                return el
+                return element
               })}
               <rect
                 x={PAD.left + slot * i}

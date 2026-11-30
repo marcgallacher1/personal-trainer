@@ -88,17 +88,20 @@ export async function addExercise(sessionId: string, exercise: Exercise): Promis
 }
 
 export async function updateSessionExercise(
-  se: SessionExercise,
+  sessionExercise: SessionExercise,
   patch: Partial<SessionExercise>,
 ): Promise<void> {
-  await saveOne('session_exercises', { ...se, ...patch })
+  await saveOne('session_exercises', { ...sessionExercise, ...patch })
 }
 
-export async function removeSessionExercise(se: SessionExercise): Promise<Change[]> {
-  const sets = (await db.sets.where('session_id').equals(se.session_id).toArray()).filter(
-    (s) => live(s) && s.session_exercise_id === se.id,
-  )
-  const changes = [...sets.map((s) => deletion('sets', s)), deletion('session_exercises', se)]
+export async function removeSessionExercise(sessionExercise: SessionExercise): Promise<Change[]> {
+  const sets = (
+    await db.sets.where('session_id').equals(sessionExercise.session_id).toArray()
+  ).filter((s) => live(s) && s.session_exercise_id === sessionExercise.id)
+  const changes = [
+    ...sets.map((s) => deletion('sets', s)),
+    deletion('session_exercises', sessionExercise),
+  ]
   await save(changes)
   return changes
 }
@@ -125,23 +128,23 @@ const strongest = <T extends Pick<DraftSet, 'weight_kg' | 'reps'>>(s: T): T => {
 
 /** Logs a set; returns its id and any PRs it sets (vs. every earlier set of that exercise). */
 export async function logSet(
-  se: SessionExercise,
+  sessionExercise: SessionExercise,
   draft: DraftSet,
   rir: number | null,
   logType: LogType = 'weight_reps',
   planSetTargetId: string | null = null,
 ): Promise<{ id: string; prs: PR[] }> {
   const [history, today, session] = await Promise.all([
-    db.sets.where('exercise_id').equals(se.exercise_id).toArray(),
-    db.sets.where('session_id').equals(se.session_id).toArray(),
-    db.sessions.get(se.session_id),
+    db.sets.where('exercise_id').equals(sessionExercise.exercise_id).toArray(),
+    db.sets.where('session_id').equals(sessionExercise.session_id).toArray(),
+    db.sessions.get(sessionExercise.session_id),
   ])
   const prs = detectPRs(
     strongest(draft),
     history.filter(live).map(strongest) as Parameters<typeof detectPRs>[1],
     logType,
   )
-  const mine = today.filter((s) => live(s) && s.session_exercise_id === se.id)
+  const mine = today.filter((s) => live(s) && s.session_exercise_id === sessionExercise.id)
   const now = nowIso()
   // A workout logged afterwards: space its sets through the workout, not "now"
   const completedAt =
@@ -156,9 +159,9 @@ export async function logSet(
   const row: SetRow = {
     id: newId(),
     user_id: requireUserId(),
-    session_id: se.session_id,
-    session_exercise_id: se.id,
-    exercise_id: se.exercise_id,
+    session_id: sessionExercise.session_id,
+    session_exercise_id: sessionExercise.id,
+    exercise_id: sessionExercise.exercise_id,
     plan_set_target_id: planSetTargetId,
     order: Math.max(-1, ...mine.map((s) => s.order)) + 1,
     weight_kg: draft.weight_kg,

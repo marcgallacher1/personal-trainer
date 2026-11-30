@@ -18,6 +18,6 @@ export function shiftMonth(
   month: number,
   delta: number,
 ): { year: number; month: number } {
-  const idx = year * 12 + (month - 1) + delta
-  return { year: Math.floor(idx / 12), month: (idx % 12) + 1 }
+  const index = year * 12 + (month - 1) + delta
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 }
 }
